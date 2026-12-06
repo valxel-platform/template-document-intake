@@ -271,6 +271,7 @@ def create_app(
             declared_format=fmt,
             size=body.size,
             created_at=now(),
+            traceparent=telemetry.current_traceparent(),
         )
         audit("document.declared", caller, doc, format=fmt, size=body.size)
         rt.store.create(doc)

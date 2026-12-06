@@ -108,3 +108,12 @@ def _instrument_clients() -> None:
     ):
         with contextlib.suppress(ImportError):  # the template doesn't use this library
             getattr(__import__(module, fromlist=[cls]), cls)().instrument()
+
+
+def current_traceparent() -> str:
+    """The current span as a W3C traceparent, to keep with work that continues later ("" with none)."""
+    from opentelemetry.propagate import inject
+
+    carrier: dict[str, str] = {}
+    inject(carrier)
+    return carrier.get("traceparent", "")
