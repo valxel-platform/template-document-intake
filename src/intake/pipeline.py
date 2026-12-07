@@ -26,6 +26,7 @@ from dataclasses import replace
 from typing import Any
 
 from opentelemetry import trace
+from opentelemetry.propagate import extract
 
 from . import cohorts, events
 from .audit import Actor, Auditor, AuditUnavailable
@@ -106,7 +107,12 @@ class Pipeline:
         """One uploaded document through the checks. Returns its new state."""
         dtype = self.cfg.documents[doc.type]
         with (
-            tracer.start_as_current_span("intake.process", attributes={"intake.type": doc.type}),
+            # In the trace the document was declared in: upload, checks and events read as one.
+            tracer.start_as_current_span(
+                "intake.process",
+                context=extract({"traceparent": doc.traceparent}) if doc.traceparent else None,
+                attributes={"intake.type": doc.type},
+            ),
             cohorts.item(),
         ):
             try:

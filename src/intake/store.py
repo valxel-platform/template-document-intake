@@ -39,6 +39,9 @@ class Document:
     fields: dict[str, Any] = field(default_factory=dict)
     reviewed_by: str = ""
     attempts: int = 0
+    # The trace the document was declared in (W3C traceparent): its checks, extraction and events
+    # continue it, though they run later in the pipeline.
+    traceparent: str = ""
 
     @property
     def key(self) -> str:
@@ -145,8 +148,10 @@ create table if not exists intake_documents (
   problem text not null default '',
   fields jsonb not null default '{}',
   reviewed_by text not null default '',
-  attempts int not null default 0
+  attempts int not null default 0,
+  traceparent text not null default ''
 );
+alter table intake_documents add column if not exists traceparent text not null default '';
 create index if not exists intake_documents_due on intake_documents (created_at) where status = 'uploaded';
 create index if not exists intake_documents_review on intake_documents (tenant, created_at)
   where status = 'needs_review';
@@ -177,16 +182,17 @@ COLUMNS = (
     "fields",
     "reviewed_by",
     "attempts",
+    "traceparent",
 )
 # Every statement is a literal: nothing is ever formatted into SQL.
 SELECT = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents"
 )
 INSERT = (
     "insert into intake_documents (id, tenant, type, status, uploaded_by, filename, declared_format, size,"
-    " created_at, sha256, format, problem, fields, reviewed_by, attempts)"
-    " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+    " created_at, sha256, format, problem, fields, reviewed_by, attempts, traceparent)"
+    " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
 )
 UPDATE = (
     "update intake_documents set type = %s, status = %s, uploaded_by = %s, filename = %s,"
@@ -210,25 +216,26 @@ UPDATED = (
 )
 BY_ID = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents where id = %s"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents where id = %s"
 )
 BY_ID_IN = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents where id = %s and tenant = any(%s)"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents"
+    " where id = %s and tenant = any(%s)"
 )
 DUE = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents"
     " where status = 'uploaded' order by created_at limit %s"
 )
 QUEUE = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents"
     " where status = 'needs_review' and tenant = any(%s) order by created_at limit %s"
 )
 EXPIRED = (
     "select id, tenant, type, status, uploaded_by, filename, declared_format, size, created_at, sha256,"
-    " format, problem, fields, reviewed_by, attempts from intake_documents"
+    " format, problem, fields, reviewed_by, attempts, traceparent from intake_documents"
     " where type = %s and created_at < now() - make_interval(days => %s) limit %s"
 )
 
