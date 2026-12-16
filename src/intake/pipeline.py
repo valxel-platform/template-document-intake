@@ -27,9 +27,9 @@ from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.propagate import extract
+from valxel import cohorts, events
+from valxel.audit import Actor, Auditor, AuditUnavailable
 
-from . import cohorts, events
-from .audit import Actor, Auditor, AuditUnavailable
 from .checks import ScanError, sniff
 from .config import Config, DocType
 from .contracts import ContractError, Contracts, count

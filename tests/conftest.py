@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from valxel.audit import Auditor, MemorySink
 
 from intake.app import Runtime, build, create_app
-from intake.audit import Auditor, MemorySink
 from intake.checks import NoScanner
 from intake.extraction import FixedExtractor
 from intake.settings import Settings
